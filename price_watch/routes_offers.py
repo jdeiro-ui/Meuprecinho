@@ -42,6 +42,17 @@ async def rule_from_search(request: Request, db: DB, me: Me, q: str = Form(""), 
     return back("/ofertas?q=" + quote(q.strip()))
 
 
+@router.get("/oferta/{ref}")
+def offer_page(request: Request, db: DB, me: Me, ref: str):
+    """Página da oferta: /oferta/123-nome-do-produto (o nome é só para o link ficar legível)."""
+    head = ref.split("-", 1)[0]
+    o = db.get(Offer, int(head)) if head.isdigit() else None
+    if o is None:
+        flash(request, "Essa oferta não está mais disponível", "err")
+        return back("/ofertas")
+    return render(request, "oferta.html", o=o, similar=offers.similar(db, o))
+
+
 @router.get("/ofertas/img/{offer_id}")
 def offer_image(offer_id: int):
     path = offers.image_path(offer_id)

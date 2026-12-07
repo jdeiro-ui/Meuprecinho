@@ -1,5 +1,6 @@
 """Auxiliares compartilhados pelas rotas: templates, sessão e autenticação."""
 
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
@@ -73,6 +74,32 @@ class ProductsClosed(Exception):
 DISCLOSURE = ("O Gerto é gratuito. Compras feitas pelos links do app podem gerar créditos "
               "(comissão) para o Gerto, sem custo extra para você.")
 templates.env.globals["disclosure"] = DISCLOSURE
+
+# Selo da loja: inicial + cor (sem logos de terceiros)
+_STORE_COLORS = {"amazon": ("#232f3e", "#ff9900"), "mercado livre": ("#ffe600", "#2d3277"),
+                 "magalu": ("#0086ff", "#ffffff"), "shopee": ("#ee4d2d", "#ffffff"),
+                 "aliexpress": ("#e62e04", "#ffffff"), "kabum!": ("#ff6500", "#ffffff"),
+                 "americanas": ("#e60014", "#ffffff"), "casas bahia": ("#0033a0", "#ffffff"),
+                 "netshoes": ("#5a2d82", "#ffffff"), "carrefour": ("#1e4b9b", "#ffffff"),
+                 "submarino": ("#0068b3", "#ffffff"), "pichau": ("#c3002f", "#ffffff"),
+                 "terabyte": ("#111111", "#ffffff"), "fast shop": ("#e3001b", "#ffffff")}
+_FALLBACK = [("#2f5bea", "#ffffff"), ("#0f8a5f", "#ffffff"), ("#7a3cd6", "#ffffff"), ("#c2410c", "#ffffff")]
+
+
+def store_badge(name: str | None) -> dict:
+    name = (name or "Loja").strip()
+    bg, fg = _STORE_COLORS.get(name.lower()) or _FALLBACK[sum(map(ord, name)) % len(_FALLBACK)]
+    return {"letter": (name[:1] or "L").upper(), "bg": bg, "fg": fg, "name": name}
+
+
+def _slug(text: str | None) -> str:
+    import unicodedata
+    plain = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", plain).strip("-")[:60] or "oferta"
+
+
+templates.env.globals["store_badge"] = store_badge
+templates.env.filters["slug"] = _slug
 
 
 def require_user(request: Request) -> int:

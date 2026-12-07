@@ -445,6 +445,18 @@ def feed(db, q: str = "", store: str = "", limit: int = 60, offset: int = 0) -> 
     return list(db.scalars(stmt.order_by(Offer.updated_at.desc()).limit(limit).offset(offset)))
 
 
+def similar(db, o: Offer, limit: int = 4) -> list[Offer]:
+    """Ofertas recentes com palavras do título em comum (ou da mesma loja, se faltar)."""
+    def toks(text: str) -> set[str]:
+        return {w for w in re.findall(r"[a-z0-9]+", text) if len(w) >= 3}
+
+    words = toks(o.search)
+    rows = db.scalars(select(Offer).where(Offer.id != o.id, Offer.updated_at >= utcnow() - RETENTION)
+                      .order_by(Offer.updated_at.desc()).limit(300)).all()
+    scored = sorted(((len(words & toks(r.search)), r) for r in rows), key=lambda t: -t[0])
+    return [r for n, r in scored if n >= 2][:limit]
+
+
 def cleanup() -> None:
     merge_duplicates()
     with SessionLocal() as db:

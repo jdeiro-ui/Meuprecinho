@@ -1,0 +1,29 @@
+{% from "_icons.html" import icon %}
+{% set sb = store_badge(o.store) %}
+<article class="card deal">
+  <a class="deal-link" href="/oferta/{{ o.id }}-{{ o.title|slug }}" aria-label="{{ o.title }}"></a>
+  <div class="deal-img">
+    {% if o.image %}<img src="/ofertas/img/{{ o.id }}" loading="lazy" alt="">
+    {% else %}<span class="store-badge big" style="background:{{ sb.bg }};color:{{ sb.fg }}">{{ sb.letter }}</span>{% endif %}
+  </div>
+  <div class="deal-body">
+    <div class="deal-meta">
+      <span class="store-badge" style="background:{{ sb.bg }};color:{{ sb.fg }}">{{ sb.letter }}</span>
+      <span>{{ o.store }}</span><span class="dot-sep">·</span><span>{{ o.updated_at|ago }}</span>
+    </div>
+    <strong class="deal-title">{{ o.title }}</strong>
+    <div class="deal-price">
+      {% if o.price_cents %}<span class="price">{{ o.price_cents|brl }}</span>{% else %}<span class="muted">ver preço na loja</span>{% endif %}
+      {% if o.old_price_cents %}<s class="muted">{{ o.old_price_cents|brl }}</s>{% endif %}
+    </div>
+    {% if me.is_admin and o.source_title %}<span class="chip deal-src">{{ o.source_title }}</span>{% endif %}
+    {% if o.coupon %}
+      <button type="button" class="coupon-chip" data-code="{{ o.coupon }}" aria-label="Copiar cupom {{ o.coupon }}"
+              onclick="copyCoupon(this)">{{ icon('tag', 14) }} <b>{{ o.coupon }}</b></button>
+      {% endif %}
+    <div class="deal-actions">
+      <form method="post" action="/ofertas/{{ o.id }}/seguir"><button class="icon-btn soft" aria-label="Avisar quando aparecer">{{ icon('bell', 18) }}</button></form>
+      <a class="btn primary small" href="/o/{{ o.id }}" target="_blank" rel="noopener sponsored">Comprar</a>
+    </div>
+  </div>
+</article>

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ o.title }} · Gerto{% endblock %}
+{% block body_class %}deal-page{% endblock %}
+{% block content %}
+{% set sb = store_badge(o.store) %}
+<a class="deal-back" href="/ofertas" aria-label="Voltar">{{ icon('chevron-left', 22) }}</a>
+<div class="deal-hero">
+  {% if o.image %}<img src="/ofertas/img/{{ o.id }}" alt="">
+  {% else %}<span class="store-badge huge" style="background:{{ sb.bg }};color:{{ sb.fg }}">{{ sb.letter }}</span>{% endif %}
+</div>
+<section class="deal-main">
+  <div class="deal-meta">
+    <span class="store-badge" style="background:{{ sb.bg }};color:{{ sb.fg }}">{{ sb.letter }}</span>
+    <span>{{ o.store }}</span><span class="dot-sep">·</span><span>{{ o.updated_at|ago }}</span>
+    {% if me.is_admin and o.source_title %}<span class="chip deal-src">{{ o.source_title }}</span>{% endif %}
+  </div>
+  <h1 class="deal-h1">{{ o.title }}</h1>
+  <div class="deal-price big">
+    {% if o.price_cents %}<span class="price big">{{ o.price_cents|brl }}</span>{% else %}<span class="muted">Preço na loja</span>{% endif %}
+    {% if o.old_price_cents %}<s class="muted">{{ o.old_price_cents|brl }}</s>{% endif %}
+  </div>
+  {% if o.coupon %}
+  <button type="button" class="coupon" data-code="{{ o.coupon }}" onclick="copyCoupon(this)">
+    {{ icon('tag', 18) }} Cupom <b>{{ o.coupon }}</b> <small>toque para copiar</small></button>
+  {% endif %}
+  <a class="btn primary block deal-go" href="/o/{{ o.id }}" target="_blank" rel="noopener sponsored">Ir para {{ o.store if o.store != 'Loja' else 'a loja' }} {{ icon('external', 18) }}</a>
+  <div class="deal-row">
+    <form method="post" action="/ofertas/{{ o.id }}/seguir"><button class="btn soft block">{{ icon('bell', 18) }} Criar alerta</button></form>
+    <button type="button" class="btn soft" data-title="{{ o.title }}" onclick="shareDeal(this)">{{ icon('send', 18) }} <span>Compartilhar</span></button>
+  </div>
+  {% if o.details %}<div class="card deal-details"><b>Detalhes</b><p>{{ o.details }}</p></div>{% endif %}
+  <p class="hint">Preço e cupom podem mudar na loja a qualquer momento.</p>
+</section>
+{% if similar %}
+<h2 class="section-title">Ofertas parecidas</h2>
+{% for o in similar %}{% include "_deal_card.html" %}{% endfor %}
+{% endif %}
+<p class="disclosure">{{ disclosure }}</p>
+<script src="/static/deal.js?v={{ asset_v }}"></script>
+{% endblock %}

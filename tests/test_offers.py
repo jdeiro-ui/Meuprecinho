@@ -88,8 +88,8 @@ def test_aba_ofertas_so_admin_ve_o_canal_e_cliques_contam(clean):
         oid = db.query(Offer).one().id
     r = hosp.get(f"/o/{oid}", follow_redirects=False)
     assert r.status_code == 302 and r.headers["location"] == "https://amzn.to/abc123"
-    assert hosp.get("/ofertas?q=kindle").text.count("offer-title") == 1
-    assert hosp.get("/ofertas?q=geladeira").text.count("offer-title") == 0
+    assert hosp.get("/ofertas?q=kindle").text.count("deal-title") == 1
+    assert hosp.get("/ofertas?q=geladeira").text.count("deal-title") == 0
 
     hosp.post(f"/ofertas/{oid}/seguir")
     with SessionLocal() as db:
@@ -330,3 +330,32 @@ Selecione a opção de compra: Programe e Poupe (pode cancelar quando quiser)
 R$ 13
 https://amzn.to/pedigree""")
     assert p.title.startswith("Biscoito Para Cachorros Pedigree") and p.details == ""
+
+
+def test_pagina_da_oferta_e_ofertas_parecidas(clean):
+    init_db()
+    with SessionLocal() as db:
+        if not db.query(User).filter_by(username="pag_of").first():
+            db.add(User(username="pag_of", password_hash=hash_password("senha-pag1"), onboarded_at=utcnow()))
+        db.commit()
+    offers.remember("Canal Secreto", MSG)
+    offers.remember("G", "Capa para Kindle 16 GB Geração 2024 azul R$ 59 https://amzn.to/capa")
+    with SessionLocal() as db:
+        oid = db.query(Offer).filter(Offer.price_cents == 39900).one().id
+    main._fails.clear()
+    c = TestClient(main.app)
+    c.post("/login", data={"username": "pag_of", "password": "senha-pag1"})
+    feed = c.get("/ofertas").text
+    assert f'href="/oferta/{oid}-kindle-16-gb' in feed                    # o cartão leva à página
+    page = c.get(f"/oferta/{oid}-qualquer-coisa").text
+    assert "Ir para Amazon" in page and "KINDLE50" in page and "R$ 399,00" in page
+    assert "Ofertas parecidas" in page and "Capa para Kindle" in page
+    assert "Canal Secreto" not in page and "meucanal" not in page          # convidado não vê a origem
+    r = c.get("/oferta/999999", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/ofertas"
+
+
+def test_selo_da_loja():
+    from price_watch.web import store_badge
+    assert store_badge("Amazon") == {"letter": "A", "bg": "#232f3e", "fg": "#ff9900", "name": "Amazon"}
+    assert store_badge("Loja Nova")["letter"] == "L"

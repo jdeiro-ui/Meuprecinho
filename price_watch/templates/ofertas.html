@@ -59,35 +59,12 @@
 <div id="feed" hx-get="/ofertas?q={{ q|urlencode }}&loja={{ loja|urlencode }}&p={{ page }}"
      hx-trigger="every 30s [document.visibilityState=='visible']" hx-select="#feed" hx-swap="outerHTML">
 {% for o in offers %}
-<article class="card offer">
-  {% if o.image %}<img class="offer-img" src="/ofertas/img/{{ o.id }}" loading="lazy" alt="">{% endif %}
-  <div class="offer-body">
-    <strong class="offer-title">{{ o.title }}</strong>
-    {% if o.details %}<p class="offer-details">{{ o.details }}</p>{% endif %}
-    <div class="price-row">
-      {% if o.price_cents %}<span class="price">{{ o.price_cents|brl }}</span>{% endif %}
-      {% if o.old_price_cents %}<s class="muted">{{ o.old_price_cents|brl }}</s>{% endif %}
-    </div>
-    <div class="chips">
-      <span class="chip">{{ o.store }}</span>
-      <span class="chip">{{ o.updated_at|ago }}</span>
-      {% if me.is_admin and o.source_title %}<span class="chip">{{ o.source_title }}</span>{% endif %}
-    </div>
-    {% if o.coupon %}
-    <button type="button" class="coupon" data-code="{{ o.coupon }}"
-            onclick="navigator.clipboard.writeText(this.dataset.code).then(()=>{this.querySelector('small').textContent='copiado!'})">
-      {{ icon('tag', 16) }} Cupom <b>{{ o.coupon }}</b> <small>toque para copiar</small></button>
-    {% endif %}
-    <div class="row-actions">
-      <a class="btn primary small" href="/o/{{ o.id }}" target="_blank" rel="noopener sponsored">{{ icon('external', 16) }} Comprar</a>
-      <form method="post" action="/ofertas/{{ o.id }}/seguir"><button class="btn soft small">{{ icon('bell', 16) }} Avisar quando aparecer</button></form>
-    </div>
-  </div>
-</article>
+{% include "_deal_card.html" %}
 {% else %}
 <div class="empty">{{ icon('flame', 40) }}<p>Nenhuma oferta {{ 'encontrada' if q or loja else 'ainda' }}.</p><small>As promoções aparecem aqui assim que forem encontradas.</small></div>
 {% endfor %}
 </div>
 {% if more %}<a class="btn ghost block" href="/ofertas?p={{ page + 1 }}{{ '&q=' ~ (q|urlencode) if q }}{{ '&loja=' ~ (loja|urlencode) if loja }}">Ver mais</a>{% endif %}
 <p class="disclosure">{{ disclosure }}</p>
+<script src="/static/deal.js?v={{ asset_v }}"></script>
 {% endblock %}

@@ -82,6 +82,10 @@ trecho e link (grupos básicos, que não são supergrupos, não têm link de men
   (o aviso sai como "Oferta encontrada", sem links/@ de canal) e sem escolher grupos nas regras; só o
   administrador vê a origem. Produtos/Lojas ficam só com o administrador (`PRODUCTS_FOR_USERS=true`
   no `.env` reabre para os convidados).
+- **Cartão e página da oferta**: cartão com foto (ou selo da loja: inicial e cor, sem logos de terceiros), loja
+  e tempo, título em 2 linhas, preço em destaque, cupom, sino de alerta e *Comprar*. Tocar no cartão abre
+  `/oferta/<id>-<nome>`: foto grande, botão *Ir para a loja*, cupom, criar alerta, compartilhar, detalhes da
+  mensagem e ofertas parecidas.
 - **Boas-vindas** (`routes_onboarding.py`): depois do cadastro pelo convite, 3 passos (como funciona, primeiro
   alerta com sugestões das ofertas recentes, notificações e instalação do app). Volta a abrir até a pessoa
   concluir ou pular; em *Ofertas*, o cartão *Primeiros passos* fica até tudo estar feito (ou ser escondido).
