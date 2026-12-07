@@ -261,6 +261,7 @@ class Offer(Base):
     coupon: Mapped[str | None] = mapped_column(String(40))
     details: Mapped[str] = mapped_column(Text, default="")  # linhas úteis da mensagem (condições, tamanhos…)
     store: Mapped[str] = mapped_column(String(40))
+    category: Mapped[str] = mapped_column(String(20), default="outros", index=True)
     url: Mapped[str] = mapped_column(String(700))
     image: Mapped[bool] = mapped_column(Boolean, default=False)
     source_title: Mapped[str] = mapped_column(String(255), default="")  # só o administrador vê

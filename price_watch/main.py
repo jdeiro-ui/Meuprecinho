@@ -13,7 +13,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import bot, item_rules, mercadolivre, monitor, notifier, offers, push, scheduler, updater
+from . import bot, item_rules, mercadolivre, monitor, notifier, offers, push, routes_onboarding, scheduler, updater
 from .config import get_settings
 from .db import init_db
 from .models import Alert, Invite, PushSubscription, Rule, TgGroup, User, utcnow
@@ -305,7 +305,8 @@ def _rules_page(request: Request, db: Session, me: User, edit: Rule | None = Non
     rules_ = db.scalars(select(Rule).where(Rule.user_id == me.id)
                         .order_by(Rule.active.desc(), Rule.keyword)).all()
     groups_ = db.scalars(select(TgGroup).where(TgGroup.monitored).order_by(TgGroup.title)).all()
-    return render(request, "rules.html", rules=rules_, groups=groups_, edit=edit)
+    return render(request, "rules.html", rules=rules_, groups=groups_, edit=edit,
+                  ideas=routes_onboarding.ideas(db, 6, {r.keyword for r in rules_}))
 
 
 @app.get("/rules")

@@ -41,8 +41,8 @@
   {% if request.session.get('uid') %}
   {% set p = request.url.path %}
   <nav class="dock">
-    {% set tabs = [('/ofertas','flame','Ofertas'), ('/alerts','bell','Avisos')]
-                  + ([('/products','tag','Produtos')] if products_open(me) else []) + [('/rules','search','Regras')]
+    {% set tabs = [('/ofertas','flame','Ofertas'), ('/rules','bell','Alertas'), ('/alerts','inbox','Recebidos')]
+                  + ([('/products','tag','Produtos')] if products_open(me) else [])
                   + ([('/groups','users','Grupos')] if me and me.is_admin else []) + [('/telegram','user','Conta')] %}
     {% for href, ico, label in tabs %}
     <a href="{{ href }}" class="{{ 'active' if p.startswith(href) or (href == '/products' and p.startswith('/stores')) }}">{{ icon(ico) }}<span>{{ label }}</span></a>

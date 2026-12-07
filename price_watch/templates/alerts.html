@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block heading %}Avisos{% endblock %}
+{% block heading %}Recebidos{% endblock %}
 {% block subtitle %}<p class="sub">{{ 'Promoções do Telegram e quedas de preço' if me.is_admin else 'Ofertas que combinam com as suas regras' }}</p>{% endblock %}
 {% block content %}
 {% if not bot_ok %}

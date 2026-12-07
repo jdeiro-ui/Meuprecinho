@@ -359,3 +359,53 @@ def test_selo_da_loja():
     from price_watch.web import store_badge
     assert store_badge("Amazon") == {"letter": "A", "bg": "#232f3e", "fg": "#ff9900", "name": "Amazon"}
     assert store_badge("Loja Nova")["letter"] == "L"
+
+
+@pytest.mark.parametrize("title, cat", [
+    ("Controle DualSense PS5 Branco", "games"),
+    ("Kindle 16 GB Geração 2024", "eletronicos"),
+    ("Tênis Adidas Superstar Branco", "moda"),
+    ("Air Fryer Mondial 4L", "casa"),
+    ("Barra de Proteína Bold 12 unidades", "mercado"),
+    ("Perfume Malbec 100ml", "beleza"),
+    ("Kit de pesca profissional", "outros"),
+])
+def test_categoria_da_oferta(title, cat):
+    assert offers.category_of(title) == cat
+
+
+def test_abas_de_categoria_filtram_o_feed(clean):
+    init_db()
+    with SessionLocal() as db:
+        if not db.query(User).filter_by(username="cat_of").first():
+            db.add(User(username="cat_of", password_hash=hash_password("senha-cat1"), onboarded_at=utcnow()))
+        db.commit()
+    offers.remember("G", "Controle DualSense PS5 Branco R$ 399 https://amzn.to/ps")
+    offers.remember("G", "Air Fryer Mondial 4L Preta R$ 279 https://amzn.to/af")
+    main._fails.clear()
+    c = TestClient(main.app)
+    c.post("/login", data={"username": "cat_of", "password": "senha-cat1"})
+    page = c.get("/ofertas").text
+    assert ">Games</a>" in page and ">Casa</a>" in page and ">Moda</a>" not in page   # só categorias com ofertas
+    games = c.get("/ofertas?cat=games").text
+    assert "DualSense" in games and "Air Fryer" not in games
+    assert 'href="/ofertas?loja=Amazon&amp;cat=games"' in games or 'href="/ofertas?loja=Amazon&cat=games"' in games
+
+
+def test_tela_alertas_cria_rapido_e_sugere(clean):
+    init_db()
+    with SessionLocal() as db:
+        if not db.query(User).filter_by(username="al_of").first():
+            db.add(User(username="al_of", password_hash=hash_password("senha-al1"), onboarded_at=utcnow()))
+        db.commit()
+    offers.remember("G", "Kindle 16 GB Geração 2024 por R$ 399 https://amzn.to/k")
+    main._fails.clear()
+    c = TestClient(main.app)
+    c.post("/login", data={"username": "al_of", "password": "senha-al1"})
+    page = c.get("/rules").text
+    assert "O que você quer comprar?" in page and "Comece por estes" in page and "kindle 16gb" in page
+    r = c.post("/ofertas/regra", data={"q": "kindle 16gb", "next": "/rules"})
+    assert r.url.path == "/rules" and "Seus alertas" in r.text
+    assert "Comece por estes" not in r.text or ">kindle 16gb</strong>" not in r.text   # não sugere o que já tem
+    nav = r.text.split('class="dock"')[1]
+    assert ">Alertas<" in nav and ">Recebidos<" in nav and ">Regras<" not in nav

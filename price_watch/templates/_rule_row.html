@@ -1,7 +1,7 @@
 {% from "_icons.html" import icon %}
 <article class="card item {{ '' if r.active else 'muted' }}" id="r{{ r.id }}">
   <a class="grow" href="/rules/{{ r.id }}">
-    <strong class="kw">{{ r.keyword }}</strong>
+    <strong class="kw">{{ r.keyword.replace(' + ', ' ') }}</strong>
     <div class="chips">
       {% if r.item %}<span class="chip hot">produto: {{ (r.item.name or 'acompanhado')|truncate(28) }}</span>{% endif %}
       {% if me and me.is_admin %}{% if r.groups %}{% for g in r.groups %}<span class="chip">{{ g.title }}</span>{% endfor %}
@@ -13,7 +13,7 @@
   </a>
   <button class="switch {{ 'on' if r.active }}" role="switch" aria-checked="{{ 'true' if r.active else 'false' }}"
           hx-post="/rules/{{ r.id }}/toggle" hx-target="#r{{ r.id }}" hx-swap="outerHTML"
-          aria-label="Ativar regra {{ r.keyword }}"></button>
+          aria-label="Ativar alerta {{ r.keyword }}"></button>
   <button class="icon-btn danger" hx-post="/rules/{{ r.id }}/delete" hx-target="#r{{ r.id }}"
-          hx-swap="outerHTML" hx-confirm="Remover a regra?" aria-label="Remover regra">{{ icon('x', 18) }}</button>
+          hx-swap="outerHTML" hx-confirm="Remover o alerta?" aria-label="Remover alerta">{{ icon('x', 18) }}</button>
 </article>

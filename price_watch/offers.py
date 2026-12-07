@@ -327,7 +327,8 @@ def remember(source_title: str, text: str) -> Result | None:
         o = next((r for r in recent if _same_product(r.key, r.store, r.search, p.key, p.store, search)), None)
         if o is None:
             o = Offer(key=p.key, title_key=_title_key(p.title), title=p.title, search=search, price_cents=p.price,
-                      coupon=p.coupon, store=p.store, url=p.url, details=p.details, source_title=source_title[:255])
+                      coupon=p.coupon, store=p.store, url=p.url, details=p.details, source_title=source_title[:255],
+                      category=category_of(p.title))
             db.add(o)
         else:
             if p.price and (o.price_cents is None or p.price < o.price_cents):
@@ -390,6 +391,7 @@ def clean_existing() -> None:
             o.details = "\n".join(s for s in (scrub(ln) for ln in o.details.splitlines()) if len(s) >= 5)
             o.title = scrub(o.title) or f"Oferta {o.store}"
             o.search = normalize(o.title)[:200]
+            o.category = category_of(o.title)
             if o.store == "Tênis Certo":
                 o.store = "Loja"
         db.commit()
@@ -422,6 +424,43 @@ def pick_size(photo):
     return min(good, key=lambda s: s.w * s.h) if good else max(sizes, key=lambda s: s.w * s.h)
 
 
+# ---------- categorias ----------
+
+# Ordem importa: a primeira que casar vence ("controle ps5" é games, não eletrônicos)
+CATEGORIES = [
+    ("games", "Games", "playstation ps5 ps4 xbox nintendo switch jogo jogos controle gamer steam console"),
+    ("mercado", "Mercado", "cafe biscoito chocolate leite arroz feijao azeite cerveja vinho refrigerante amaciante sabao "
+                           "detergente fralda fraldas papel higienico racao desinfetante whey creatina suplemento proteina "
+                           "barra barras snack cereal achocolatado"),
+    ("beleza", "Beleza", "perfume creme shampoo condicionador maquiagem protetor solar desodorante hidratante barbeador "
+                         "escova dental secador chapinha batom"),
+    ("casa", "Casa", "fryer fritadeira panela panelas geladeira fogao microondas liquidificador aspirador ventilador "
+                     "cadeira colchao travesseiro cama toalha lampada ferramenta furadeira cafeteira sanduicheira "
+                     "organizador xicaras copos talheres edredom lencol"),
+    ("moda", "Moda", "tenis sapatenis camiseta camisa calca bermuda jaqueta moletom vestido bota sandalia chinelo "
+                     "mochila bolsa oculos meia meias cueca sutia bone"),
+    ("eletronicos", "Eletrônicos", "smartphone celular iphone galaxy xiaomi motorola notebook tablet monitor tv smart "
+                                   "fone headset caixa som jbl echo alexa kindle carregador cabo powerbank ssd hd memoria "
+                                   "ram placa processador teclado mouse webcam impressora roteador smartwatch relogio camera"),
+]
+_CAT_WORDS = [(slug, set(words.split())) for slug, _, words in CATEGORIES]
+CATEGORY_LABELS = {slug: label for slug, label, _ in CATEGORIES} | {"outros": "Outros"}
+
+
+def category_of(title: str) -> str:
+    words = set(re.findall(r"[a-z0-9]+", normalize(title)))
+    for slug, vocab in _CAT_WORDS:
+        if words & vocab:
+            return slug
+    return "outros"
+
+
+def categories_in_feed(db) -> list[tuple[str, str]]:
+    """Categorias com ofertas agora, na ordem do menu."""
+    present = set(db.scalars(select(Offer.category).where(Offer.updated_at >= utcnow() - RETENTION).distinct()))
+    return [(s, CATEGORY_LABELS[s]) for s in [*CATEGORY_LABELS] if s in present]
+
+
 # ---------- consulta e limpeza ----------
 
 def search_keyword(q: str) -> str | None:
@@ -436,10 +475,12 @@ def stores_in_feed(db) -> list[str]:
     return list(db.scalars(select(Offer.store).where(Offer.updated_at >= since).distinct().order_by(Offer.store)))
 
 
-def feed(db, q: str = "", store: str = "", limit: int = 60, offset: int = 0) -> list[Offer]:
+def feed(db, q: str = "", store: str = "", limit: int = 60, offset: int = 0, category: str = "") -> list[Offer]:
     stmt = select(Offer).where(Offer.updated_at >= utcnow() - RETENTION)
     if store:
         stmt = stmt.where(Offer.store == store)
+    if category:
+        stmt = stmt.where(Offer.category == category)
     for word in normalize(q).split():
         stmt = stmt.where(Offer.search.contains(word))
     return list(db.scalars(stmt.order_by(Offer.updated_at.desc()).limit(limit).offset(offset)))

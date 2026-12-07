@@ -452,3 +452,25 @@ form.actions .btn + .btn { margin-left: 6px; }
 .deal-row .btn { width: 100%; height: 100%; min-height: 46px; }
 .deal-row form { margin: 0; }
 .deal-details p { margin: 6px 0 0; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
+
+/* Alertas */
+.alert-hero h2 { font-size: 1.3rem; margin: 0 0 2px; }
+.alert-quick { display: grid; gap: 8px; margin-top: 10px; }
+.alert-quick-row { display: flex; gap: 8px; }
+.alert-quick-row input { flex: 1; min-width: 0; }
+.alert-quick-row .btn { width: 52px; padding: 0; display: grid; place-items: center; }
+.alert-quick details label { margin-top: 6px; }
+.idea-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.idea { display: flex; flex-direction: column; gap: 6px; padding: 10px; margin: 0; }
+.idea-img { height: 96px; border-radius: 12px; background: #fff; display: grid; place-items: center; overflow: hidden; }
+.idea-img img { width: 100%; height: 100%; object-fit: contain; }
+.idea-title { font-size: .92rem; line-height: 1.25; overflow-wrap: anywhere; text-transform: capitalize; }
+.idea .btn { margin-top: auto; }
+
+/* categorias (Ofertas) */
+.cat-tabs { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; margin: 0 0 10px; padding: 2px 2px 0;
+  border-bottom: 1px solid var(--line); }
+.cat-tabs::-webkit-scrollbar { display: none; }
+.cat-tabs a { flex: none; padding: 6px 0 8px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: .92rem;
+  border-bottom: 2.5px solid transparent; }
+.cat-tabs a.on { color: var(--brand-ink); border-bottom-color: var(--brand); }

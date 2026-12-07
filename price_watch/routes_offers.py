@@ -18,28 +18,31 @@ PAGE = 40
 
 
 @router.get("/ofertas")
-def feed_page(request: Request, db: DB, me: Me, q: str = "", loja: str = "", p: int = 0):
+def feed_page(request: Request, db: DB, me: Me, q: str = "", loja: str = "", p: int = 0, cat: str = ""):
     p = max(p, 0)
-    items = offers.feed(db, q.strip(), loja, limit=PAGE + 1, offset=p * PAGE)
+    cat = cat if cat in offers.CATEGORY_LABELS else ""
+    items = offers.feed(db, q.strip(), loja, limit=PAGE + 1, offset=p * PAGE, category=cat)
     keyword = offers.search_keyword(q)
     has_rule = bool(keyword and db.scalar(select(Rule.id).where(Rule.user_id == me.id, Rule.keyword == keyword)))
     return render(request, "ofertas.html", offers=items[:PAGE], more=len(items) > PAGE, page=p, q=q, loja=loja,
                   keyword=keyword, has_rule=has_rule,
                   firsts=None if me.is_admin else onboarding.progress(db, me),
-                  stores=offers.stores_in_feed(db), diag=offers.stats() if me.is_admin else None)
+                  stores=offers.stores_in_feed(db), cat=cat, cats=offers.categories_in_feed(db), diag=offers.stats() if me.is_admin else None)
 
 
 @router.post("/ofertas/regra")
-async def rule_from_search(request: Request, db: DB, me: Me, q: str = Form(""), max_price: str = Form("")):
+async def rule_from_search(request: Request, db: DB, me: Me, q: str = Form(""), max_price: str = Form(""),
+                           next: str = Form("")):
     keyword = offers.search_keyword(q)
+    to = next if next.startswith("/") and not next.startswith("//") else "/ofertas?q=" + quote(q.strip())
     if not keyword:
-        return back("/ofertas")
+        return back(to)
     if db.scalar(select(Rule.id).where(Rule.user_id == me.id, Rule.keyword == keyword)) is None:
         db.add(Rule(user_id=me.id, keyword=keyword, max_price_cents=parse_brl(max_price)))
         db.commit()
         await asyncio.to_thread(manager.reload)
     flash(request, f"Pronto: você será avisado quando aparecer “{q.strip()}”")
-    return back("/ofertas?q=" + quote(q.strip()))
+    return back(to)
 
 
 @router.get("/oferta/{ref}")

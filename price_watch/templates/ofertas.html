@@ -5,12 +5,20 @@
 <form method="get" action="/ofertas" class="search-row">
   <input name="q" value="{{ q }}" placeholder="Buscar produto" aria-label="Buscar produto" enterkeyhint="search">
   {% if loja %}<input type="hidden" name="loja" value="{{ loja }}">{% endif %}
+  {% if cat %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}
   <button class="btn soft">{{ icon('search', 18) }}</button>
 </form>
+{% macro qs(extra) -%}{% set ps = {'q': q, 'loja': loja, 'cat': cat} %}{% for k, v in extra.items() %}{% set _ = ps.update({k: v}) %}{% endfor %}{% set parts = [] %}{% for k, v in ps.items() if v %}{% set _ = parts.append(k ~ '=' ~ (v|urlencode)) %}{% endfor %}{{ '?' ~ parts|join('&') if parts }}{%- endmacro %}
+{% if cats|length > 1 %}
+<nav class="cat-tabs" aria-label="Categorias">
+  <a class="{{ 'on' if not cat }}" href="/ofertas{{ qs({'cat': ''}) }}">Todas</a>
+  {% for slug, label in cats %}<a class="{{ 'on' if cat == slug }}" href="/ofertas{{ qs({'cat': slug}) }}">{{ label }}</a>{% endfor %}
+</nav>
+{% endif %}
 {% if stores %}
 <div class="chips store-filter">
-  <a class="chip {{ 'hot' if not loja }}" href="/ofertas{{ '?q=' ~ (q|urlencode) if q }}">Todas</a>
-  {% for s in stores %}<a class="chip {{ 'hot' if s == loja }}" href="/ofertas?loja={{ s|urlencode }}{{ '&q=' ~ (q|urlencode) if q }}">{{ s }}</a>{% endfor %}
+  <a class="chip {{ 'hot' if not loja }}" href="/ofertas{{ qs({'loja': ''}) }}">Todas as lojas</a>
+  {% for s in stores %}<a class="chip {{ 'hot' if s == loja }}" href="/ofertas{{ qs({'loja': s}) }}">{{ s }}</a>{% endfor %}
 </div>
 {% endif %}
 {% if firsts %}
@@ -56,7 +64,7 @@
   {% if diag.unknown %}<p class="hint">Lojas não reconhecidas: {% for h, n in diag.unknown %}{{ h }} ({{ n }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
 </details>
 {% endif %}
-<div id="feed" hx-get="/ofertas?q={{ q|urlencode }}&loja={{ loja|urlencode }}&p={{ page }}"
+<div id="feed" hx-get="/ofertas{{ qs({'p': page or ''}) }}"
      hx-trigger="every 30s [document.visibilityState=='visible']" hx-select="#feed" hx-swap="outerHTML">
 {% for o in offers %}
 {% include "_deal_card.html" %}
@@ -64,7 +72,7 @@
 <div class="empty">{{ icon('flame', 40) }}<p>Nenhuma oferta {{ 'encontrada' if q or loja else 'ainda' }}.</p><small>As promoções aparecem aqui assim que forem encontradas.</small></div>
 {% endfor %}
 </div>
-{% if more %}<a class="btn ghost block" href="/ofertas?p={{ page + 1 }}{{ '&q=' ~ (q|urlencode) if q }}{{ '&loja=' ~ (loja|urlencode) if loja }}">Ver mais</a>{% endif %}
+{% if more %}<a class="btn ghost block" href="/ofertas{{ qs({'p': page + 1}) }}">Ver mais</a>{% endif %}
 <p class="disclosure">{{ disclosure }}</p>
 <script src="/static/deal.js?v={{ asset_v }}"></script>
 {% endblock %}

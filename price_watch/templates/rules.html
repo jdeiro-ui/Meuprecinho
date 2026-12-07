@@ -1,9 +1,41 @@
 {% extends "base.html" %}
-{% block heading %}Regras{% endblock %}
-{% block subtitle %}<p class="sub">Palavras que disparam um aviso</p>{% endblock %}
+{% block heading %}Alertas{% endblock %}
+{% block subtitle %}<p class="sub">Avisamos quando aparecer oferta do que você procura</p>{% endblock %}
 {% block content %}
-<details class="card form-card" {{ 'open' if edit or not rules }}>
-  <summary>{{ icon('edit' if edit else 'plus', 20) }} {{ 'Editar regra' if edit else 'Nova regra' }}</summary>
+<section class="card alert-hero">
+  <h2>O que você quer comprar?</h2>
+  <p class="hint">Diga o produto e avisamos assim que aparecer uma promoção. É grátis.</p>
+  <form method="post" action="/ofertas/regra" class="alert-quick">
+    <input type="hidden" name="next" value="/rules">
+    <div class="alert-quick-row">
+      <input name="q" placeholder="Ex.: iPhone 17 256GB" aria-label="Produto" required autocomplete="off">
+      <button class="btn primary" aria-label="Criar alerta">{{ icon('bell', 20) }}</button>
+    </div>
+    <details><summary class="link-like">Definir um preço máximo</summary>
+      <label>Só até R$ <input name="max_price" inputmode="decimal" placeholder="R$ 300,00"></label></details>
+  </form>
+</section>
+{% if ideas %}
+<h2 class="section-title">Comece por estes</h2>
+<div class="idea-grid">
+  {% for it in ideas %}{% set o = it.offer %}{% set sb = store_badge(o.store) %}
+  <form method="post" action="/ofertas/regra" class="card idea">
+    <input type="hidden" name="q" value="{{ it.label }}"><input type="hidden" name="next" value="/rules">
+    <div class="idea-img">{% if o.image %}<img src="/ofertas/img/{{ o.id }}" loading="lazy" alt="">
+      {% else %}<span class="store-badge big" style="background:{{ sb.bg }};color:{{ sb.fg }}">{{ sb.letter }}</span>{% endif %}</div>
+    <strong class="idea-title">{{ it.label }}</strong>
+    {% if o.price_cents %}<small class="muted">Última: {{ o.price_cents|brl }}</small>{% endif %}
+    <button class="btn soft small block">{{ icon('plus', 16) }} Alerta</button>
+  </form>
+  {% endfor %}
+</div>
+{% endif %}
+<h2 class="section-title">Seus alertas</h2>
+{% for r in rules %}{% include "_rule_row.html" %}{% else %}
+<div class="empty">{{ icon('bell', 40) }}<p>Nenhum alerta ainda.</p><small>Crie o primeiro acima ou escolha uma das ideias.</small></div>
+{% endfor %}
+<details class="card form-card" id="avancado" {{ 'open' if edit }}>
+  <summary>{{ icon('edit' if edit else 'plus', 20) }} {{ 'Editar alerta' if edit else 'Alerta avançado (palavras exatas, exclusões)' }}</summary>
   <form method="post" action="/rules{{ '/%d' % edit.id if edit }}">
     <label>Palavra ou frase <input name="keyword" value="{{ edit.keyword if edit }}" placeholder="air fryer" required></label>
     <p class="hint">Maiúsculas e acentos não importam. Termine com * para prefixo (<code>notebook*</code>); use " + " para exigir várias palavras em qualquer ordem (<code>galaxy + a27 + 256gb</code>).</p>
@@ -27,14 +59,12 @@
       </div>
     </fieldset>
     {% endif %}
-    <label class="check"><input type="checkbox" name="active" {{ 'checked' if not edit or edit.active }}> Regra ativa</label>
+    <label class="check"><input type="checkbox" name="active" {{ 'checked' if not edit or edit.active }}> Alerta ativo</label>
     <div class="row-actions">
       <button class="btn primary">Salvar</button>
       {% if edit %}<a href="/rules" class="btn ghost">Cancelar</a>{% endif %}
     </div>
   </form>
 </details>
-{% for r in rules %}{% include "_rule_row.html" %}{% else %}
-<div class="empty">{{ icon('search', 40) }}<p>Nenhuma regra ainda.</p></div>
-{% endfor %}
+{% if edit %}<script>document.getElementById("avancado").scrollIntoView({block: "start"})</script>{% endif %}
 {% endblock %}

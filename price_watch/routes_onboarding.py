@@ -15,19 +15,25 @@ from .web import DB, Auth, Me, back, flash, render
 router = APIRouter(dependencies=[Auth])
 
 
-def suggestions(db, limit: int = 6) -> list[str]:
-    """Ideias de alerta a partir das ofertas recentes (primeiras palavras do produto)."""
-    seen, out = set(), []
-    for title in db.scalars(select(Offer.title).where(Offer.updated_at >= utcnow() - RETENTION)
-                            .order_by(Offer.seen_count.desc(), Offer.updated_at.desc()).limit(60)):
-        kw = item_rules.keyword_for(title)  # o essencial do produto: "kindle + 16gb"
-        label = (kw.replace(" + ", " ") if kw else " ".join(title.split()[:4]))[:32]
-        if label.lower() not in seen and not label.lower().startswith("oferta "):
-            seen.add(label.lower())
-            out.append(label)
+def ideas(db, limit: int = 6, skip: set[str] = frozenset()) -> list[dict]:
+    """Ideias de alerta a partir das ofertas recentes: {"label": "kindle 16gb", "offer": Offer}.
+    skip: palavras-chave que a pessoa já tem (não sugere de novo)."""
+    seen, out = {k.lower() for k in skip}, []
+    for o in db.scalars(select(Offer).where(Offer.updated_at >= utcnow() - RETENTION)
+                        .order_by(Offer.image.desc(), Offer.seen_count.desc(), Offer.updated_at.desc()).limit(80)):
+        kw = item_rules.keyword_for(o.title)  # o essencial do produto: "kindle + 16gb"
+        label = (kw.replace(" + ", " ") if kw else " ".join(o.title.split()[:4]))[:32].lower()
+        if label in seen or label.startswith("oferta ") or search_keyword(label) in seen:
+            continue
+        seen.add(label)
+        out.append({"label": label, "offer": o})
         if len(out) >= limit:
             break
     return out
+
+
+def suggestions(db, limit: int = 6) -> list[str]:
+    return [i["label"] for i in ideas(db, limit)]
 
 
 def progress(db, me) -> dict:

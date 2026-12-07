@@ -82,6 +82,12 @@ trecho e link (grupos básicos, que não são supergrupos, não têm link de men
   (o aviso sai como "Oferta encontrada", sem links/@ de canal) e sem escolher grupos nas regras; só o
   administrador vê a origem. Produtos/Lojas ficam só com o administrador (`PRODUCTS_FOR_USERS=true`
   no `.env` reabre para os convidados).
+- **Alertas** (antiga *Regras*): campo "O que você quer comprar?" (com preço máximo opcional), grade *Comece
+  por estes* com ideias tiradas das ofertas recentes (foto, último preço, *+ Alerta*), lista dos alertas e, embaixo,
+  o alerta avançado (palavras exatas, exclusões; grupos só para o administrador). A aba de avisos chegados passou a
+  se chamar *Recebidos*.
+- **Categorias em Ofertas**: Games, Mercado, Beleza, Casa, Moda, Eletrônicos e Outros, deduzidas por palavras do
+  título (`offers.category_of`); só aparecem as abas que têm ofertas, e elas combinam com busca e loja.
 - **Cartão e página da oferta**: cartão com foto (ou selo da loja: inicial e cor, sem logos de terceiros), loja
   e tempo, título em 2 linhas, preço em destaque, cupom, sino de alerta e *Comprar*. Tocar no cartão abre
   `/oferta/<id>-<nome>`: foto grande, botão *Ir para a loja*, cupom, criar alerta, compartilhar, detalhes da
