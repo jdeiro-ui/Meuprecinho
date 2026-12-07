@@ -82,6 +82,12 @@ trecho e link (grupos básicos, que não são supergrupos, não têm link de men
   (o aviso sai como "Oferta encontrada", sem links/@ de canal) e sem escolher grupos nas regras; só o
   administrador vê a origem. Produtos/Lojas ficam só com o administrador (`PRODUCTS_FOR_USERS=true`
   no `.env` reabre para os convidados).
+- **Boas-vindas** (`routes_onboarding.py`): depois do cadastro pelo convite, 3 passos (como funciona, primeiro
+  alerta com sugestões das ofertas recentes, notificações e instalação do app). Volta a abrir até a pessoa
+  concluir ou pular; em *Ofertas*, o cartão *Primeiros passos* fica até tudo estar feito (ou ser escondido).
+  *Conta → Rever o tutorial*. Quem já tinha conta quando o recurso surgiu é marcado como concluído.
+- **Histórico de preços das ofertas** (tabela `offer_prices`, 90 dias): cada preço visto por produto, base do
+  futuro "abaixo do preço médio". Ainda não aparece na tela.
 - **Atualização pelo app** (*Conta → Atualização do app*, só administrador, `updater.py`): mostra a
   versão e as novidades do repositório; *Atualizar agora* faz `git pull`, instala dependências se
   mudaram, confere que o código carrega (senão volta à versão anterior) e encerra o processo para o

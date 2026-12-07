@@ -13,6 +13,26 @@
   {% for s in stores %}<a class="chip {{ 'hot' if s == loja }}" href="/ofertas?loja={{ s|urlencode }}{{ '&q=' ~ (q|urlencode) if q }}">{{ s }}</a>{% endfor %}
 </div>
 {% endif %}
+{% if firsts %}
+<section class="card firsts" id="firsts" hidden>
+  <div class="firsts-head"><b>Primeiros passos</b>
+    <button type="button" class="icon-btn" aria-label="Esconder" onclick="try{localStorage.setItem('gerto:firsts-off','1')}catch(e){};this.closest('section').remove()">{{ icon('x', 18) }}</button></div>
+  <a class="firsts-item {{ 'done' if firsts.rule }}" href="/bem-vindo?passo=2">{{ icon('check' if firsts.rule else 'bell', 18) }} Criar seu primeiro alerta</a>
+  <a class="firsts-item {{ 'done' if firsts.notify }}" href="/bem-vindo?passo=3">{{ icon('check' if firsts.notify else 'bell', 18) }} Receber os avisos no celular</a>
+  <a class="firsts-item" id="firsts-install" href="/bem-vindo?passo=3">{{ icon('download', 18) }} Instalar o app</a>
+</section>
+<script src="/static/install.js?v={{ asset_v }}"></script>
+<script>
+  (function () {
+    const box = document.getElementById("firsts"); if (!box) return;
+    let off = false; try { off = !!localStorage.getItem("gerto:firsts-off"); } catch (e) {}
+    const inst = document.getElementById("firsts-install");
+    if (isInstalled()) { inst.classList.add("done"); }
+    const pending = box.querySelectorAll(".firsts-item:not(.done)").length;
+    if (!off && pending) box.hidden = false;
+  })();
+</script>
+{% endif %}
 {% if keyword %}
 <section class="card search-rule">
   {% if has_rule %}

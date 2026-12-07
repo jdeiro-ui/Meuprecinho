@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Bem-vindo(a) · Gerto{% endblock %}
+{% block body_class %}onboarding{% endblock %}
+{% block content %}
+<div class="ob">
+  <div class="ob-dots" aria-label="Passo {{ step }} de 3">
+    {% for i in range(1, 4) %}<span class="{{ 'on' if i <= step }}"></span>{% endfor %}
+  </div>
+
+  {% if step == 1 %}
+  <img class="ob-logo" src="/static/icons/icon-192.png" alt="" width="88" height="88">
+  <h1>Bem-vindo(a) ao Gerto</h1>
+  <p class="ob-lead">Promoções boas aparecem e somem rápido. O Gerto fica de olho por você.</p>
+  <ul class="ob-steps">
+    <li>{{ icon('flame', 22) }}<div><b>Ofertas o dia todo</b><span>Reunimos promoções publicadas por comunidades de ofertas, com preço, loja e cupom.</span></div></li>
+    <li>{{ icon('bell', 22) }}<div><b>Você diz o que procura</b><span>Crie um alerta e avisamos assim que aparecer, até o preço que você quiser pagar.</span></div></li>
+    <li>{{ icon('check', 22) }}<div><b>Grátis</b><span>Compras pelos links do app podem gerar comissão para o Gerto, sem custo extra para você.</span></div></li>
+  </ul>
+  <a class="btn primary block" href="/bem-vindo?passo=2">Começar</a>
+  <form method="post" action="/bem-vindo/fim"><button class="btn ghost block">Pular e ver as ofertas</button></form>
+
+  {% elif step == 2 %}
+  <h1>O que você está procurando?</h1>
+  <p class="ob-lead">Escreva o produto como você procuraria numa loja. Avisamos quando surgir uma promoção dele.</p>
+  <form method="post" action="/bem-vindo/alerta" class="card ob-form">
+    <label>Produto <input id="ob-q" name="q" placeholder="Ex.: Kindle 16GB" required autocomplete="off"></label>
+    <label>Só até R$ (opcional) <input name="max_price" inputmode="decimal" placeholder="R$ 500,00"></label>
+    <button class="btn primary block">{{ icon('bell', 18) }} Criar alerta</button>
+  </form>
+  {% if ideas %}
+  <p class="hint">Ideias do que está aparecendo agora:</p>
+  <div class="chips ob-ideas">
+    {% for t in ideas %}<button type="button" class="chip" onclick="var q=document.getElementById('ob-q');q.value=this.textContent;q.focus()">{{ t }}</button>{% endfor %}
+  </div>
+  {% endif %}
+  {% if rules %}
+  <div class="card ob-done">
+    <b>Seus alertas</b>
+    {% for r in rules %}<p class="hint">{{ icon('check', 16) }} {{ r.keyword.replace(' + ', ' ') }}{% if r.max_price_cents %} · até {{ r.max_price_cents|brl }}{% endif %}</p>{% endfor %}
+    <p class="hint">Pode criar outro ou seguir.</p>
+  </div>
+  {% endif %}
+  <a class="btn {{ 'primary' if rules else 'ghost' }} block" href="/bem-vindo?passo=3">{{ 'Continuar' if rules else 'Pular este passo' }}</a>
+
+  {% else %}
+  <h1>Onde receber os avisos</h1>
+  <p class="ob-lead">Para não perder uma promoção, deixe o aviso chegar no celular.</p>
+  <section class="card ob-task">
+    <b>{{ icon('bell', 20) }} Notificações neste celular</b>
+    {% if push_ok %}
+    <p class="hint" id="push-hint">Toque e permita as notificações quando o celular perguntar.</p>
+    <button type="button" class="btn primary block" id="push-on" onclick="pushOn(this, () => location.reload())">Ativar notificações</button>
+    <p class="ok-line" id="push-done" hidden>{{ icon('check', 18) }} Notificações ativas neste celular</p>
+    {% else %}
+    <p class="hint">As notificações ainda não estão disponíveis. Você pode ver os avisos na aba Avisos.</p>
+    {% endif %}
+  </section>
+  <section class="card ob-task">
+    <b>{{ icon('download', 20) }} Gerto na tela inicial</b>
+    <p class="ok-line" id="inst-done" hidden>{{ icon('check', 18) }} App instalado</p>
+    <div id="inst-todo">
+      <p class="hint">Com o app instalado, ele abre como um aplicativo e as notificações funcionam melhor.</p>
+      <button type="button" class="btn soft block" data-install hidden onclick="installApp()">Instalar o app</button>
+      <p class="hint">Se o botão não aparecer: no Chrome, toque no menu <b>⋮</b> e em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</p>
+    </div>
+  </section>
+  <p class="hint">Prefere receber pelo Telegram? Dá para ligar depois em <b>Conta</b>.</p>
+  <form method="post" action="/bem-vindo/fim"><button class="btn primary block">Concluir</button></form>
+  {% endif %}
+</div>
+<script src="/static/push.js?v={{ asset_v }}"></script>
+<script src="/static/install.js?v={{ asset_v }}"></script>
+<script>
+  (async () => {
+    if (typeof isInstalled === "function" && isInstalled()) {
+      const d = document.getElementById("inst-done"), t = document.getElementById("inst-todo");
+      if (d) { d.hidden = false; t.hidden = true; }
+    }
+    const on = document.getElementById("push-on");
+    if (!on || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
+    const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if (sub) { on.hidden = true; document.getElementById("push-hint").hidden = true; document.getElementById("push-done").hidden = false; }
+  })();
+</script>
+{% endblock %}

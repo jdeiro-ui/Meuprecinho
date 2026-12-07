@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from price_watch import main, notifier, offers
 from price_watch.db import SessionLocal, init_db
-from price_watch.models import Alert, Offer, Rule, User
+from price_watch.models import Alert, Offer, Rule, User, utcnow
 from price_watch.security import hash_password
 from price_watch.telegram import GroupInfo, TelegramManager
 
@@ -103,7 +103,7 @@ def test_produtos_fechado_para_convidado(monkeypatch):
     init_db()
     with SessionLocal() as db:
         if not db.query(User).filter_by(username="hosp2").first():
-            db.add(User(username="hosp2", password_hash=hash_password("senha-hosp2")))
+            db.add(User(username="hosp2", password_hash=hash_password("senha-hosp2"), onboarded_at=utcnow()))
             db.commit()
     main._fails.clear()
     c = TestClient(main.app)

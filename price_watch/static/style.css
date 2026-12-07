@@ -384,3 +384,34 @@ form.actions .btn + .btn { margin-left: 6px; }
 .offer-details { margin: 4px 0 2px; color: var(--muted); font-size: .88rem; white-space: pre-line; overflow-wrap: anywhere; }
 .search-rule form { display: grid; gap: 8px; }
 .search-rule .btn { margin-top: 4px; }
+
+/* boas-vindas */
+.onboarding .hero, .onboarding .dock { display: none; }
+.onboarding main { padding-top: max(24px, env(safe-area-inset-top)); }
+.ob { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; }
+.ob h1 { font-size: 1.7rem; line-height: 1.2; margin: 4px 0 0; letter-spacing: -.02em; }
+.ob-lead { color: var(--muted); margin: 0 0 4px; font-size: 1.02rem; }
+.ob-logo { border-radius: 22px; box-shadow: var(--shadow); margin-top: 8px; }
+.ob-dots { display: flex; gap: 6px; }
+.ob-dots span { width: 28px; height: 5px; border-radius: 4px; background: var(--line); }
+.ob-dots span.on { background: var(--brand); }
+.ob-steps { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 14px; }
+.ob-steps li { display: flex; gap: 12px; align-items: flex-start; }
+.ob-steps li > .ico { flex: none; color: var(--brand); background: var(--brand-soft); border-radius: 12px; padding: 8px; width: 40px; height: 40px; }
+.ob-steps b { display: block; }
+.ob-steps span { color: var(--muted); font-size: .94rem; }
+.ob-form { display: grid; gap: 10px; }
+.ob-ideas { flex-wrap: wrap; }
+.ob-ideas .chip { border: 0; cursor: pointer; font: inherit; font-size: .85rem; }
+.ob-done .hint { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+.ob-task { display: grid; gap: 8px; }
+.ob-task > b { display: flex; align-items: center; gap: 8px; }
+.ok-line { display: flex; align-items: center; gap: 6px; color: var(--ok); font-weight: 600; margin: 0; }
+.ob form { margin: 0; }
+
+/* primeiros passos (Ofertas) */
+.firsts { display: grid; gap: 6px; }
+.firsts-head { display: flex; justify-content: space-between; align-items: center; }
+.firsts-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px;
+  background: var(--surface-2); color: var(--text); text-decoration: none; font-weight: 600; font-size: .92rem; }
+.firsts-item.done { color: var(--ok); text-decoration: line-through; opacity: .75; }

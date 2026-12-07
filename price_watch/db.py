@@ -34,6 +34,8 @@ def get_db() -> Iterator[Session]:
 
 # Colunas acrescentadas depois da primeira versão (create_all não altera tabelas)
 _NEW_COLUMNS = [
+    # Quem já usava o app quando o tutorial surgiu não precisa vê-lo (há "Rever o tutorial" em Conta)
+    ("users", "onboarded_at", "DATETIME", "UPDATE users SET onboarded_at = CURRENT_TIMESTAMP"),
     ("offers", "details", "TEXT NOT NULL DEFAULT ''", None),
     ("stores", "price_selector", "VARCHAR(255)", None),
     # Ao surgir o coletor de casa, lojas conhecidas por bloquear servidores passam a usá-lo

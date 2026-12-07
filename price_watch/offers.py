@@ -19,7 +19,7 @@ from sqlalchemy import delete, select
 from . import affiliate, mercadolivre
 from .config import get_settings
 from .db import SessionLocal
-from .models import Offer, utcnow
+from .models import Offer, OfferPrice, utcnow
 from .pricing import price_in_text
 from .rules import normalize
 from .stores_catalog import CATALOG
@@ -336,8 +336,21 @@ def remember(source_title: str, text: str) -> Result | None:
             o.details = o.details or p.details
             o.seen_count += 1
             o.updated_at = now
+        if p.price:
+            _record_price(db, o.key, o.store, search, p.price, now)
         db.commit()
         return Result(o.id, not o.image)
+
+
+PRICE_HISTORY = timedelta(days=90)
+
+
+def _record_price(db, key: str, store: str, search: str, price: int, now) -> None:
+    """Guarda o preço visto; o mesmo preço repetido em várias mensagens conta uma vez a cada 6 h."""
+    last = db.scalar(select(OfferPrice).where(OfferPrice.key == key).order_by(OfferPrice.seen_at.desc()))
+    if last and last.price_cents == price and last.seen_at.replace(tzinfo=None) >= (now - timedelta(hours=6)).replace(tzinfo=None):
+        return
+    db.add(OfferPrice(key=key, store=store, search=search, price_cents=price, seen_at=now))
 
 
 def merge_duplicates() -> int:
@@ -411,6 +424,13 @@ def pick_size(photo):
 
 # ---------- consulta e limpeza ----------
 
+def search_keyword(q: str) -> str | None:
+    """Busca vira regra: todas as palavras precisam aparecer na promoção ("kindle 16gb" -> "kindle + 16gb")."""
+    words = [w for w in q.lower().replace("+", " ").split() if w][:6]
+    return " + ".join(words)[:200] or None
+
+
+
 def stores_in_feed(db) -> list[str]:
     since = utcnow() - RETENTION
     return list(db.scalars(select(Offer.store).where(Offer.updated_at >= since).distinct().order_by(Offer.store)))
@@ -427,6 +447,9 @@ def feed(db, q: str = "", store: str = "", limit: int = 60, offset: int = 0) -> 
 
 def cleanup() -> None:
     merge_duplicates()
+    with SessionLocal() as db:
+        db.execute(delete(OfferPrice).where(OfferPrice.seen_at < utcnow() - PRICE_HISTORY))
+        db.commit()
     with SessionLocal() as db:
         old = db.scalars(select(Offer).where(Offer.updated_at < utcnow() - RETENTION)).all()
         for o in old:

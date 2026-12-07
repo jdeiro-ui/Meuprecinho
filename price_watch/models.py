@@ -35,6 +35,8 @@ class User(Base):
     # Onde chegam os avisos: "app" (notificação do celular), "telegram" ou "both"
     notify_channel: Mapped[str] = mapped_column(String(10), default="app", server_default="app")
     created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # Fim do tutorial de boas-vindas (None = ainda não viu: abre na primeira entrada)
+    onboarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class PushSubscription(Base):
@@ -264,6 +266,18 @@ class Offer(Base):
     source_title: Mapped[str] = mapped_column(String(255), default="")  # só o administrador vê
     clicks: Mapped[int] = mapped_column(Integer, default=0)
     seen_count: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class OfferPrice(Base):
+    """Cada preço visto de um produto nas ofertas (90 dias): base do "abaixo do preço médio"."""
+    __tablename__ = "offer_prices"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(160), index=True)   # mesma chave do cartão da oferta
+    store: Mapped[str] = mapped_column(String(40))
+    search: Mapped[str] = mapped_column(String(200), default="")  # título sem acento, p/ comparar depois
+    price_cents: Mapped[int] = mapped_column(Integer)
+    seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
 
 class SeenMessage(Base):

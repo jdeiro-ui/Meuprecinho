@@ -28,7 +28,7 @@ def _client(name):
     main._fails.clear()
     c = TestClient(main.app)
     r = c.post("/login", data={"username": name, "password": "senha-" + name})
-    assert r.url.path in ("/products", "/ofertas")
+    assert r.url.path in ("/products", "/ofertas", "/bem-vindo")   # convidado novo: boas-vindas
     return c
 
 
@@ -54,7 +54,7 @@ def test_convite_cria_conta_uma_vez_e_so_admin_gera():
 
     novo = TestClient(main.app)
     r = novo.post(f"/convite/{code}", data={"username": "Maria", "password": "senha-maria1", "password2": "senha-maria1"})
-    assert r.url.path == "/telegram" and "Bem-vindo" in r.text and "maria" in r.text
+    assert r.url.path == "/bem-vindo" and "Bem-vindo(a) ao Gerto" in r.text
     outro = TestClient(main.app)
     r = outro.post(f"/convite/{code}", data={"username": "jose", "password": "senha-jose12", "password2": "senha-jose12"})
     assert "não vale mais" in r.text

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from sqlalchemy import select
 
-from . import item_rules, offers
+from . import item_rules, offers, routes_onboarding as onboarding
 from .models import Offer, Rule
 from .telegram import manager
 from .web import DB, Auth, Me, back, flash, render
@@ -21,22 +21,17 @@ PAGE = 40
 def feed_page(request: Request, db: DB, me: Me, q: str = "", loja: str = "", p: int = 0):
     p = max(p, 0)
     items = offers.feed(db, q.strip(), loja, limit=PAGE + 1, offset=p * PAGE)
-    keyword = _search_keyword(q)
+    keyword = offers.search_keyword(q)
     has_rule = bool(keyword and db.scalar(select(Rule.id).where(Rule.user_id == me.id, Rule.keyword == keyword)))
     return render(request, "ofertas.html", offers=items[:PAGE], more=len(items) > PAGE, page=p, q=q, loja=loja,
                   keyword=keyword, has_rule=has_rule,
+                  firsts=None if me.is_admin else onboarding.progress(db, me),
                   stores=offers.stores_in_feed(db), diag=offers.stats() if me.is_admin else None)
-
-
-def _search_keyword(q: str) -> str | None:
-    """Busca vira regra: todas as palavras precisam aparecer na promoção ("kindle 16gb" -> "kindle + 16gb")."""
-    words = [w for w in q.replace("+", " ").split() if w][:6]
-    return " + ".join(words)[:200] or None
 
 
 @router.post("/ofertas/regra")
 async def rule_from_search(request: Request, db: DB, me: Me, q: str = Form(""), max_price: str = Form("")):
-    keyword = _search_keyword(q)
+    keyword = offers.search_keyword(q)
     if not keyword:
         return back("/ofertas")
     if db.scalar(select(Rule.id).where(Rule.user_id == me.id, Rule.keyword == keyword)) is None:

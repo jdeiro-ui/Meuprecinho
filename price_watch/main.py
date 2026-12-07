@@ -20,6 +20,7 @@ from .models import Alert, Invite, PushSubscription, Rule, TgGroup, User, utcnow
 from .routes_collector import collector_token
 from .routes_collector import router as collector_router
 from .routes_offers import router as offers_router
+from .routes_onboarding import router as onboarding_router
 from .routes_prices import router as prices_router
 from .pricing import parse_brl
 from .security import hash_password, verify_password
@@ -78,6 +79,7 @@ app.add_middleware(
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 app.include_router(prices_router)
 app.include_router(offers_router)
+app.include_router(onboarding_router)
 app.include_router(collector_router)
 
 
@@ -179,6 +181,8 @@ def healthz():
 
 @app.get("/")
 def home(request: Request, me: Me):
+    if me.onboarded_at is None and not me.is_admin:
+        return back("/bem-vindo")
     return back("/products" if me.is_admin or settings.PRODUCTS_FOR_USERS else "/ofertas")
 
 
@@ -489,8 +493,7 @@ async def signup(request: Request, db: DB, code: str, username: str = Form(), pa
     db.commit()
     request.session.clear()
     request.session["uid"] = user.id
-    flash(request, f"Bem-vindo(a), {username}! Conecte o Telegram para receber os avisos.")
-    return back("/telegram")
+    return back("/bem-vindo")
 
 
 # ---------- Mercado Livre (OAuth) ----------
