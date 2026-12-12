@@ -27,7 +27,7 @@ def feed_page(request: Request, db: DB, me: Me, q: str = "", loja: str = "", p: 
     return render(request, "ofertas.html", offers=items[:PAGE], more=len(items) > PAGE, page=p, q=q, loja=loja,
                   keyword=keyword, has_rule=has_rule,
                   firsts=None if me.is_admin else onboarding.progress(db, me),
-                  stores=offers.stores_in_feed(db), cat=cat, n_coupons=len(offers.coupons(db)), cats=offers.categories_in_feed(db), diag=offers.stats() if me.is_admin else None)
+                  stores=offers.stores_in_feed(db), cat=cat, n_coupons=offers.count_coupons(db), cats=offers.categories_in_feed(db), diag=offers.stats() if me.is_admin else None)
 
 
 @router.post("/ofertas/regra")

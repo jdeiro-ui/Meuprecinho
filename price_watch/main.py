@@ -49,17 +49,28 @@ def _admin_chat_from_env() -> None:
             db.commit()
 
 
+async def _startup_maintenance() -> None:
+    """Arrumação das ofertas gravadas (repetidas, nomes de canais, categorias). Roda 1 min depois de subir,
+    em segundo plano: na VM pequena, fazer isso antes de atender travava a subida por minutos."""
+    await asyncio.sleep(60)
+    for job in (offers.merge_duplicates, offers.clean_existing):
+        try:
+            await asyncio.to_thread(job)
+        except Exception as exc:  # noqa: BLE001 — manutenção nunca derruba o app
+            logging.getLogger(__name__).warning("Manutenção %s falhou (%s)", job.__name__, type(exc).__name__)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
     _admin_chat_from_env()
-    offers.merge_duplicates()  # limpa repetidas gravadas por versões anteriores
     item_rules.resync_all()  # regras automáticas dos produtos sempre com o gerador atual
     await manager.start()
-    await asyncio.to_thread(offers.clean_existing)  # esconde a origem também nas ofertas já gravadas
+    maintenance = asyncio.create_task(_startup_maintenance())
     bot_task = asyncio.create_task(bot.run()) if settings.BOT_TOKEN else None
     scheduler.start()
     yield
+    maintenance.cancel()
     if bot_task:
         bot_task.cancel()
     scheduler.stop()

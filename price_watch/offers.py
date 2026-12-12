@@ -322,9 +322,11 @@ def remember(source_title: str, text: str) -> Result | None:
         return None
     search, now = normalize(p.title)[:200], utcnow()
     with _lock, SessionLocal() as db:
-        recent = db.scalars(select(Offer).where(Offer.updated_at >= now - MERGE_WINDOW)
+        recent = db.execute(select(Offer.id, Offer.key, Offer.store, Offer.search)
+                            .where(Offer.updated_at >= now - MERGE_WINDOW, (Offer.key == p.key) | (Offer.store == p.store))
                             .order_by(Offer.updated_at.desc())).all()
-        o = next((r for r in recent if _same_product(r.key, r.store, r.search, p.key, p.store, search)), None)
+        hit = next((r for r in recent if _same_product(r.key, r.store, r.search, p.key, p.store, search)), None)
+        o = db.get(Offer, hit.id) if hit else None
         if o is None:
             o = Offer(key=p.key, title_key=_title_key(p.title), title=p.title, search=search, price_cents=p.price,
                       coupon=p.coupon, store=p.store, url=p.url, details=p.details, source_title=source_title[:255],
@@ -543,6 +545,12 @@ def coupons(db, store: str = "") -> list[Offer]:
             seen.add(k)
             out.append(o)
     return out
+
+
+def count_coupons(db) -> int:
+    rows = db.execute(select(Offer.store, Offer.coupon).where(Offer.coupon.isnot(None),
+                                                              Offer.updated_at >= utcnow() - RETENTION)).all()
+    return len({(s, c.upper()) for s, c in rows})
 
 
 EXPIRE_REPORTS = 2  # pessoas diferentes (ou o administrador sozinho)
