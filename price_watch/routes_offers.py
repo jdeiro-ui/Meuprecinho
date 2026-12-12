@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from sqlalchemy import select
 
 from . import item_rules, offers, routes_onboarding as onboarding
-from .models import Offer, Rule
+from .models import Offer, OfferReport, Rule
 from .telegram import manager
 from .web import DB, Auth, Me, back, flash, render
 from .pricing import format_brl, parse_brl
@@ -27,7 +27,7 @@ def feed_page(request: Request, db: DB, me: Me, q: str = "", loja: str = "", p: 
     return render(request, "ofertas.html", offers=items[:PAGE], more=len(items) > PAGE, page=p, q=q, loja=loja,
                   keyword=keyword, has_rule=has_rule,
                   firsts=None if me.is_admin else onboarding.progress(db, me),
-                  stores=offers.stores_in_feed(db), cat=cat, cats=offers.categories_in_feed(db), diag=offers.stats() if me.is_admin else None)
+                  stores=offers.stores_in_feed(db), cat=cat, n_coupons=len(offers.coupons(db)), cats=offers.categories_in_feed(db), diag=offers.stats() if me.is_admin else None)
 
 
 @router.post("/ofertas/regra")
@@ -53,7 +53,28 @@ def offer_page(request: Request, db: DB, me: Me, ref: str):
     if o is None:
         flash(request, "Essa oferta não está mais disponível", "err")
         return back("/ofertas")
-    return render(request, "oferta.html", o=o, similar=offers.similar(db, o))
+    reported = db.scalar(select(OfferReport.id).where(OfferReport.offer_id == o.id,
+                                                      OfferReport.user_id == me.id)) is not None
+    others = offers.other_stores(db, o)
+    return render(request, "oferta.html", o=o, similar=[s for s in offers.similar(db, o) if s not in others],
+                  others=others, reported=reported)
+
+
+@router.post("/oferta/{offer_id}/acabou")
+def offer_expired(request: Request, db: DB, me: Me, offer_id: int):
+    o = db.get(Offer, offer_id)
+    if o is None:
+        return back("/ofertas")
+    gone = offers.report_expired(db, o, me)
+    flash(request, "Obrigado! A oferta saiu da lista." if gone else "Obrigado! Vamos conferir com outros avisos.")
+    return back(f"/oferta/{o.id}")
+
+
+@router.get("/cupons")
+def coupons_page(request: Request, db: DB, me: Me, loja: str = ""):
+    items = offers.coupons(db, loja)
+    stores = sorted({o.store for o in offers.coupons(db)})
+    return render(request, "cupons.html", items=items, loja=loja, stores=stores)
 
 
 @router.get("/ofertas/img/{offer_id}")

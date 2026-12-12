@@ -267,6 +267,19 @@ class Offer(Base):
     source_title: Mapped[str] = mapped_column(String(255), default="")  # só o administrador vê
     clicks: Mapped[int] = mapped_column(Integer, default=0)
     seen_count: Mapped[int] = mapped_column(Integer, default=1)
+    # Usuários avisaram que acabou (some do feed; volta se a promoção for postada de novo)
+    expired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class OfferReport(Base):
+    """'Essa oferta acabou', um por pessoa."""
+    __tablename__ = "offer_reports"
+    __table_args__ = (UniqueConstraint("offer_id", "user_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    offer_id: Mapped[int] = mapped_column(ForeignKey("offers.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class OfferPrice(Base):

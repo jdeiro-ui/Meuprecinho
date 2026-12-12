@@ -449,7 +449,8 @@ form.actions .btn + .btn { margin-left: 6px; }
 .deal-price.big .price { font-size: 2.1rem; }
 .deal-go { min-height: 52px; font-size: 1.05rem; }
 .deal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.deal-row .btn { width: 100%; height: 100%; min-height: 46px; }
+.deal-row > form { display: flex; margin: 0; }
+.deal-row .btn { width: 100%; min-height: 48px; margin: 0; }
 .deal-row form { margin: 0; }
 .deal-details p { margin: 6px 0 0; color: var(--muted); white-space: pre-line; overflow-wrap: anywhere; }
 
@@ -474,3 +475,29 @@ form.actions .btn + .btn { margin-left: 6px; }
 .cat-tabs a { flex: none; padding: 6px 0 8px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: .92rem;
   border-bottom: 2.5px solid transparent; }
 .cat-tabs a.on { color: var(--brand-ink); border-bottom-color: var(--brand); }
+
+/* comparação, cupons e "acabou" */
+.compare-box { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; text-decoration: none;
+  font-size: .92rem; color: var(--text); }
+.compare-box span { flex: 1; }
+.compare-box b { display: block; }
+.compare-box.better { background: var(--ok-soft); color: var(--ok); }
+.compare-box.better span { color: var(--text); }
+.compare-box.better b { color: var(--ok); }
+.compare-box.better > .ico:last-child { transform: rotate(180deg); }
+.compare-box.best { background: var(--brand-soft); }
+.compare-box.best > .ico { color: var(--brand-ink); }
+.compare-list { display: grid; gap: 6px; }
+.compare-list a { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; padding: 6px 0;
+  border-top: 1px solid var(--line); }
+.compare-list .grow { flex: 1; }
+.report-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 4px 0; font: inherit;
+  color: var(--muted); }
+.coupons-link { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 6px 12px; border-radius: 999px;
+  background: var(--hot-soft); color: var(--hot-ink); font-weight: 700; font-size: .88rem; text-decoration: none; }
+.coupons-link span { background: var(--hot-ink); color: #fff; border-radius: 999px; padding: 0 7px; font-size: .75rem; }
+.coupon-card { display: grid; gap: 10px; }
+.coupon-head { display: flex; align-items: center; gap: 12px; }
+.coupon-head .grow { flex: 1; display: grid; }
+.coupon-card .coupon { margin: 0; justify-self: start; }
+.coupon-from { color: var(--muted); font-size: .86rem; text-decoration: none; overflow-wrap: anywhere; }

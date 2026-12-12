@@ -9,6 +9,7 @@
   <button class="btn soft">{{ icon('search', 18) }}</button>
 </form>
 {% macro qs(extra) -%}{% set ps = {'q': q, 'loja': loja, 'cat': cat} %}{% for k, v in extra.items() %}{% set _ = ps.update({k: v}) %}{% endfor %}{% set parts = [] %}{% for k, v in ps.items() if v %}{% set _ = parts.append(k ~ '=' ~ (v|urlencode)) %}{% endfor %}{{ '?' ~ parts|join('&') if parts }}{%- endmacro %}
+{% if n_coupons %}<a class="coupons-link" href="/cupons">{{ icon('tag', 16) }} Cupons da semana <span>{{ n_coupons }}</span></a>{% endif %}
 {% if cats|length > 1 %}
 <nav class="cat-tabs" aria-label="Categorias">
   <a class="{{ 'on' if not cat }}" href="/ofertas{{ qs({'cat': ''}) }}">Todas</a>

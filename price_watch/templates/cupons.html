@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block heading %}Cupons{% endblock %}
+{% block subtitle %}<p class="sub">Códigos vistos nos últimos 7 dias</p>{% endblock %}
+{% block content %}
+{% if stores|length > 1 %}
+<div class="chips store-filter">
+  <a class="chip {{ 'hot' if not loja }}" href="/cupons">Todas as lojas</a>
+  {% for s in stores %}<a class="chip {{ 'hot' if s == loja }}" href="/cupons?loja={{ s|urlencode }}">{{ s }}</a>{% endfor %}
+</div>
+{% endif %}
+{% for o in items %}{% set sb = store_badge(o.store) %}
+<article class="card coupon-card">
+  <div class="coupon-head">
+    <span class="store-badge big" style="background:{{ sb.bg }};color:{{ sb.fg }}">{{ sb.letter }}</span>
+    <div class="grow"><b>{{ o.store }}</b><small class="muted">visto {{ o.updated_at|ago }}</small></div>
+  </div>
+  <button type="button" class="coupon" data-code="{{ o.coupon }}" onclick="copyCoupon(this)">
+    {{ icon('tag', 18) }} <b>{{ o.coupon }}</b> <small>toque para copiar</small></button>
+  <a class="coupon-from" href="/oferta/{{ o.id }}-{{ o.title|slug }}">Veio com: {{ o.title }}{% if o.price_cents %} · {{ o.price_cents|brl }}{% endif %}</a>
+</article>
+{% else %}
+<div class="empty">{{ icon('tag', 40) }}<p>Nenhum cupom nos últimos dias.</p></div>
+{% endfor %}
+<p class="hint">Cupons podem ter regras da loja (valor mínimo, primeira compra) ou já ter acabado.</p>
+<p class="disclosure">{{ disclosure }}</p>
+<script src="/static/deal.js?v={{ asset_v }}"></script>
+{% endblock %}

@@ -14,13 +14,13 @@ from datetime import timedelta
 from urllib.parse import urlsplit
 
 import httpx
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
 from . import affiliate, mercadolivre
 from .config import get_settings
 from .db import SessionLocal
-from .models import Offer, OfferPrice, utcnow
-from .pricing import price_in_text
+from .models import Offer, OfferPrice, OfferReport, utcnow
+from .pricing import pack_qty, price_in_text
 from .rules import normalize
 from .stores_catalog import CATALOG
 
@@ -337,6 +337,9 @@ def remember(source_title: str, text: str) -> Result | None:
             o.details = o.details or p.details
             o.seen_count += 1
             o.updated_at = now
+            if o.expired_at:  # postada de novo: volta ao feed
+                o.expired_at = None
+                db.execute(delete(OfferReport).where(OfferReport.offer_id == o.id))
         if p.price:
             _record_price(db, o.key, o.store, search, p.price, now)
         db.commit()
@@ -476,7 +479,7 @@ def stores_in_feed(db) -> list[str]:
 
 
 def feed(db, q: str = "", store: str = "", limit: int = 60, offset: int = 0, category: str = "") -> list[Offer]:
-    stmt = select(Offer).where(Offer.updated_at >= utcnow() - RETENTION)
+    stmt = select(Offer).where(Offer.updated_at >= utcnow() - RETENTION, Offer.expired_at.is_(None))
     if store:
         stmt = stmt.where(Offer.store == store)
     if category:
@@ -492,10 +495,69 @@ def similar(db, o: Offer, limit: int = 4) -> list[Offer]:
         return {w for w in re.findall(r"[a-z0-9]+", text) if len(w) >= 3}
 
     words = toks(o.search)
-    rows = db.scalars(select(Offer).where(Offer.id != o.id, Offer.updated_at >= utcnow() - RETENTION)
+    rows = db.scalars(select(Offer).where(Offer.id != o.id, Offer.updated_at >= utcnow() - RETENTION,
+                                          Offer.expired_at.is_(None))
                       .order_by(Offer.updated_at.desc()).limit(300)).all()
     scored = sorted(((len(words & toks(r.search)), r) for r in rows), key=lambda t: -t[0])
     return [r for n, r in scored if n >= 2][:limit]
+
+
+def _toks(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", text) if len(w) >= 2}
+
+
+COMPARE_WINDOW = timedelta(hours=48)
+CROSS_SIMILAR = 0.6
+
+
+def other_stores(db, o: Offer) -> list[Offer]:
+    """O mesmo produto em outras lojas (últimas 48 h, com preço), do mais barato para o mais caro.
+    Título com ≥ 60% das palavras em comum e a mesma quantidade (caixa ≠ unidade)."""
+    if not o.price_cents:
+        return []
+    mine, qty = _toks(o.search), pack_qty(o.title)
+    if len(mine) < 3:
+        return []
+    rows = db.scalars(select(Offer).where(Offer.id != o.id, Offer.store != o.store, Offer.price_cents.isnot(None),
+                                          Offer.expired_at.is_(None), Offer.updated_at >= utcnow() - COMPARE_WINDOW)).all()
+    out = []
+    for r in rows:
+        t = _toks(r.search)
+        if len(t) >= 3 and len(mine & t) / len(mine | t) >= CROSS_SIMILAR and pack_qty(r.title) == qty:
+            out.append(r)
+    best = {}
+    for r in sorted(out, key=lambda r: r.price_cents):  # uma por loja: a mais barata
+        best.setdefault(r.store, r)
+    return list(best.values())
+
+
+def coupons(db, store: str = "") -> list[Offer]:
+    """Cupons vistos na última semana: um por loja e código (o mais recente)."""
+    stmt = select(Offer).where(Offer.coupon.isnot(None), Offer.updated_at >= utcnow() - RETENTION)
+    if store:
+        stmt = stmt.where(Offer.store == store)
+    seen, out = set(), []
+    for o in db.scalars(stmt.order_by(Offer.updated_at.desc())):
+        k = (o.store, o.coupon.upper())
+        if k not in seen:
+            seen.add(k)
+            out.append(o)
+    return out
+
+
+EXPIRE_REPORTS = 2  # pessoas diferentes (ou o administrador sozinho)
+
+
+def report_expired(db, o: Offer, user) -> bool:
+    """Registra 'acabou'; devolve True se a oferta saiu do feed."""
+    if db.scalar(select(OfferReport.id).where(OfferReport.offer_id == o.id, OfferReport.user_id == user.id)) is None:
+        db.add(OfferReport(offer_id=o.id, user_id=user.id))
+        db.flush()
+    n = db.scalar(select(func.count(OfferReport.id)).where(OfferReport.offer_id == o.id))
+    if o.expired_at is None and (user.is_admin or n >= EXPIRE_REPORTS):
+        o.expired_at = utcnow()
+    db.commit()
+    return o.expired_at is not None
 
 
 def cleanup() -> None:

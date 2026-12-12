@@ -409,3 +409,67 @@ def test_tela_alertas_cria_rapido_e_sugere(clean):
     assert "Comece por estes" not in r.text or ">kindle 16gb</strong>" not in r.text   # não sugere o que já tem
     nav = r.text.split('class="dock"')[1]
     assert ">Alertas<" in nav and ">Recebidos<" in nav and ">Regras<" not in nav
+
+
+def _guest(name):
+    init_db()
+    with SessionLocal() as db:
+        if not db.query(User).filter_by(username=name).first():
+            db.add(User(username=name, password_hash=hash_password("senha-" + name), onboarded_at=utcnow()))
+        db.commit()
+    main._fails.clear()
+    c = TestClient(main.app)
+    c.post("/login", data={"username": name, "password": "senha-" + name})
+    return c
+
+
+def test_mesmo_produto_em_outra_loja_mais_barato(clean):
+    offers.remember("G", "Fone Anker Soundcore P20i TWS Azul R$ 120 https://meli.la/a")
+    offers.remember("G", "Fone Anker Soundcore P20i TWS Azul por R$ 79 https://amzn.to/b")
+    offers.remember("G", "Fone Anker Soundcore P20i TWS Azul R$ 99 https://www.magazineluiza.com.br/p/c")
+    offers.remember("G", "Capa para Fone Anker Soundcore R$ 19 https://amzn.to/capa")      # outro produto
+    with SessionLocal() as db:
+        ml = db.query(Offer).filter_by(price_cents=12000).one()
+        assert [(o.store, o.price_cents) for o in offers.other_stores(db, ml)] == [("Amazon", 7900), ("Magalu", 9900)]
+        oid = ml.id
+        cheapest = db.query(Offer).filter_by(price_cents=7900).one().id
+    c = _guest("cmp_of")
+    page = c.get(f"/oferta/{oid}").text
+    assert "Mais barato agora em Amazon" in page and "R$ 41,00 a menos" in page
+    assert "Menor preço entre 3 lojas" in c.get(f"/oferta/{cheapest}").text
+
+
+def test_caixa_e_unidade_nao_sao_comparadas(clean):
+    offers.remember("G", "Barra de Proteína Bold Cookies 60g caixa com 12 unidades R$ 99 https://amzn.to/x")
+    offers.remember("G", "Barra de Proteína Bold Cookies 60g R$ 9 https://meli.la/y")
+    with SessionLocal() as db:
+        caixa = db.query(Offer).filter_by(price_cents=9900).one()
+        assert offers.other_stores(db, caixa) == []
+
+
+def test_pagina_de_cupons(clean):
+    offers.remember("G", MSG)                                                     # KINDLE50, Amazon
+    offers.remember("G", "Echo Pop por R$ 249 cupom: KINDLE50 https://amzn.to/echo")  # mesmo cupom e loja: um só
+    offers.remember("G", "Tênis Olympikus R$ 189 Cupom: CORRE10 https://meli.la/t")
+    c = _guest("cup_of")
+    assert "Cupons da semana <span>2</span>" in c.get("/ofertas").text
+    page = c.get("/cupons").text
+    assert page.count('class="card coupon-card"') == 2 and "CORRE10" in page and "Veio com:" in page
+    assert "CORRE10" not in c.get("/cupons?loja=Amazon").text
+
+
+def test_oferta_acabou_sai_do_feed_com_dois_avisos_e_volta_se_repostada(clean):
+    offers.remember("G", MSG)
+    with SessionLocal() as db:
+        oid = db.query(Offer).one().id
+    a, b = _guest("rep_a"), _guest("rep_b")
+    a.post(f"/oferta/{oid}/acabou")
+    assert "Você avisou que esta oferta acabou" in a.get(f"/oferta/{oid}").text
+    assert "deal-title" in a.get("/ofertas").text                 # um aviso só: continua
+    a.post(f"/oferta/{oid}/acabou")                               # repetir não conta duas vezes
+    assert "deal-title" in a.get("/ofertas").text
+    b.post(f"/oferta/{oid}/acabou")
+    assert "deal-title" not in a.get("/ofertas").text             # dois avisos: sai
+    assert "acabou" in a.get(f"/oferta/{oid}").text
+    offers.remember("Outro", MSG)                                 # postada de novo
+    assert "deal-title" in a.get("/ofertas").text

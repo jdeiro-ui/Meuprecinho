@@ -88,6 +88,10 @@ trecho e link (grupos básicos, que não são supergrupos, não têm link de men
   se chamar *Recebidos*.
 - **Categorias em Ofertas**: Games, Mercado, Beleza, Casa, Moda, Eletrônicos e Outros, deduzidas por palavras do
   título (`offers.category_of`); só aparecem as abas que têm ofertas, e elas combinam com busca e loja.
+- **Comparação, cupons e "acabou"**: a página da oferta mostra o mesmo produto em outras lojas nas últimas 48 h
+  (título com ≥ 60% das palavras em comum e mesma quantidade) e avisa quando há preço menor. *Cupons da semana*
+  (`/cupons`) lista um cupom por loja e código. "A oferta acabou?" tira a oferta do feed com 2 avisos de pessoas
+  diferentes (ou 1 do administrador); se for postada de novo, volta.
 - **Cartão e página da oferta**: cartão com foto (ou selo da loja: inicial e cor, sem logos de terceiros), loja
   e tempo, título em 2 linhas, preço em destaque, cupom, sino de alerta e *Comprar*. Tocar no cartão abre
   `/oferta/<id>-<nome>`: foto grande, botão *Ir para a loja*, cupom, criar alerta, compartilhar, detalhes da

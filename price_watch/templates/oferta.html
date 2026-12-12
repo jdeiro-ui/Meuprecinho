@@ -9,6 +9,7 @@
   {% else %}<span class="store-badge huge" style="background:{{ sb.bg }};color:{{ sb.fg }}">{{ sb.letter }}</span>{% endif %}
 </div>
 <section class="deal-main">
+  {% if o.expired_at %}<div class="toast err">{{ icon('alert', 20) }}<span>Usuários avisaram que esta oferta acabou. Pode não estar mais disponível.</span></div>{% endif %}
   <div class="deal-meta">
     <span class="store-badge" style="background:{{ sb.bg }};color:{{ sb.fg }}">{{ sb.letter }}</span>
     <span>{{ o.store }}</span><span class="dot-sep">·</span><span>{{ o.updated_at|ago }}</span>
@@ -23,13 +24,36 @@
   <button type="button" class="coupon" data-code="{{ o.coupon }}" onclick="copyCoupon(this)">
     {{ icon('tag', 18) }} Cupom <b>{{ o.coupon }}</b> <small>toque para copiar</small></button>
   {% endif %}
+  {% if others %}{% set cheaper = others[0] %}
+  {% if o.price_cents and cheaper.price_cents < o.price_cents %}
+  <a class="compare-box better" href="/oferta/{{ cheaper.id }}-{{ cheaper.title|slug }}">
+    {{ icon('trending-down', 22) }}<span><b>Mais barato agora em {{ cheaper.store }}</b>
+    por {{ cheaper.price_cents|brl }}, {{ (o.price_cents - cheaper.price_cents)|brl }} a menos.</span>{{ icon('chevron-left', 18) }}</a>
+  {% else %}
+  <div class="compare-box best">{{ icon('check', 22) }}<span><b>Menor preço entre {{ others|length + 1 }} lojas</b>
+    nas ofertas dos últimos 2 dias.</span></div>
+  {% endif %}
+  {% endif %}
   <a class="btn primary block deal-go" href="/o/{{ o.id }}" target="_blank" rel="noopener sponsored">Ir para {{ o.store if o.store != 'Loja' else 'a loja' }} {{ icon('external', 18) }}</a>
   <div class="deal-row">
     <form method="post" action="/ofertas/{{ o.id }}/seguir"><button class="btn soft block">{{ icon('bell', 18) }} Criar alerta</button></form>
     <button type="button" class="btn soft" data-title="{{ o.title }}" onclick="shareDeal(this)">{{ icon('send', 18) }} <span>Compartilhar</span></button>
   </div>
   {% if o.details %}<div class="card deal-details"><b>Detalhes</b><p>{{ o.details }}</p></div>{% endif %}
+  {% if others|length > 1 or (others and not (o.price_cents and others[0].price_cents < o.price_cents)) %}
+  <div class="card compare-list"><b>Em outras lojas</b>
+    {% for r in others %}{% set rb = store_badge(r.store) %}
+    <a href="/oferta/{{ r.id }}-{{ r.title|slug }}"><span class="store-badge" style="background:{{ rb.bg }};color:{{ rb.fg }}">{{ rb.letter }}</span>
+      <span class="grow">{{ r.store }}</span><b>{{ r.price_cents|brl }}</b></a>
+    {% endfor %}
+  </div>
+  {% endif %}
   <p class="hint">Preço e cupom podem mudar na loja a qualquer momento.</p>
+  {% if reported %}<p class="hint">{{ icon('check', 16) }} Você avisou que esta oferta acabou.</p>
+  {% elif not o.expired_at %}
+  <form method="post" action="/oferta/{{ o.id }}/acabou" onsubmit="return confirm('Esta oferta acabou ou o preço subiu?')">
+    <button class="link-like report-btn">{{ icon('alert', 16) }} A oferta acabou? Avise aqui</button></form>
+  {% endif %}
 </section>
 {% if similar %}
 <h2 class="section-title">Ofertas parecidas</h2>
